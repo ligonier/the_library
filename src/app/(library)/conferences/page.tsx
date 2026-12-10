@@ -12,9 +12,15 @@ const KINDS = [
 ];
 
 export default async function ConferencesPage({ searchParams }: PageProps<"/conferences">) {
-  const { c } = await searchParams;
+  const { c, y } = await searchParams;
   const kind = KINDS.find((k) => k.slug === c) ?? KINDS[0];
-  const series = await getPublishedSeries(kind.title);
+  const all = await getPublishedSeries(kind.title);
+  // A conference's year is the four digits in its collection name (e.g. "2025").
+  const yearOf = (s: { collection_name: string }) => s.collection_name.match(/\b(19|20)\d{2}\b/)?.[0];
+  const years = [...new Set(all.map(yearOf).filter((x) => x !== undefined))].sort().reverse();
+  const year = typeof y === "string" && years.includes(y) ? y : null;
+  const series = year ? all.filter((s) => yearOf(s) === year) : all;
+  const pill = "rounded-full border border-line px-4 py-1.5 text-sm hover:border-olive aria-[current=page]:border-olive aria-[current=page]:bg-olive aria-[current=page]:text-white";
 
   return (
     <>
@@ -34,6 +40,15 @@ export default async function ConferencesPage({ searchParams }: PageProps<"/conf
         <p className="mt-5 max-w-xl text-lg leading-relaxed">{kind.blurb}</p>
       </PageHero>
       <div className="mx-auto grid max-w-[1280px] gap-14 px-6 py-14 md:px-10">
+        {years.length > 0 && (
+          <nav aria-label="Year" className="-mb-4 flex flex-wrap items-center gap-2">
+            <span className="eyebrow mr-2 text-[#6B655B]">Year</span>
+            <NextLink href={`/conferences?c=${kind.slug}`} aria-current={!year ? "page" : undefined} className={pill}>All years</NextLink>
+            {years.map((yr) => (
+              <NextLink key={yr} href={`/conferences?c=${kind.slug}&y=${yr}`} aria-current={yr === year ? "page" : undefined} className={pill}>{yr}</NextLink>
+            ))}
+          </nav>
+        )}
         {series.length ? (
           series.map((s) => <SeriesShowcase key={s.id} series={s} unit="message" />)
         ) : (
