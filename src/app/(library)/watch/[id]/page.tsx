@@ -23,8 +23,11 @@ export default async function WatchPage({ params }: PageProps<"/watch/[id]">) {
     .maybeSingle();
   if (!episode) notFound();
 
-  // The user's own notes, always through their client (never the admin one), so nobody sees another person's notes.
-  const { data: notes } = await supabase.from("notes").select("id, at_ms, body").eq("episode_id", id).eq("user_id", user!.id).order("at_ms");
+  // The user's own notes and clips, always through their client (never the admin one), so nobody sees another person's notes.
+  const [{ data: notes }, { data: myClips }] = await Promise.all([
+    supabase.from("notes").select("id, at_ms, body").eq("episode_id", id).eq("user_id", user!.id).order("at_ms"),
+    supabase.from("user_clips").select("id, title, start_ms, end_ms").eq("episode_id", id).eq("user_id", user!.id).order("start_ms"),
+  ]);
 
   const playback = episode.brightcove_reference_id ? await getBrightcovePlayback(episode.brightcove_reference_id) : null;
 
@@ -80,7 +83,7 @@ export default async function WatchPage({ params }: PageProps<"/watch/[id]">) {
       </p>
 
       {playback ? (
-        <EpisodePlayer src={playback.src} poster={playback.poster} segments={episode.transcript_segments ?? []} clips={episode.clips ?? []} details={details} episodeId={episode.id} notes={notes ?? []}>
+        <EpisodePlayer src={playback.src} poster={playback.poster} segments={episode.transcript_segments ?? []} clips={episode.clips ?? []} details={details} episodeId={episode.id} notes={notes ?? []} myClips={myClips ?? []}>
           {about}
         </EpisodePlayer>
       ) : (

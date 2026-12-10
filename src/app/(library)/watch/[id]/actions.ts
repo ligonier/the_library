@@ -20,3 +20,21 @@ export async function deleteNote(formData: FormData) {
   if (error) throw error;
   refresh();
 }
+
+export async function saveClip(formData: FormData) {
+  const title = String(formData.get("title") ?? "").trim();
+  const start = Math.max(0, Math.floor(Number(formData.get("start_ms")) || 0));
+  const end = Math.floor(Number(formData.get("end_ms")) || 0);
+  if (!title || title.length > 200 || end <= start) return;
+  const { error } = await (await createClient())
+    .from("user_clips")
+    .insert({ episode_id: String(formData.get("episode_id")), title, start_ms: start, end_ms: end });
+  if (error) throw error;
+  refresh();
+}
+
+export async function deleteClip(formData: FormData) {
+  const { error } = await (await createClient()).from("user_clips").delete().eq("id", String(formData.get("id")));
+  if (error) throw error;
+  refresh();
+}
