@@ -2,14 +2,18 @@ import NextLink from "next/link";
 import { notFound } from "next/navigation";
 import { EpisodePlayer } from "@/components/EpisodePlayer";
 import { getBrightcovePlayback } from "@/lib/brightcove";
+import { isAdmin } from "@/lib/admin";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function WatchPage({ params }: PageProps<"/watch/[id]">) {
   const { id } = await params;
   const supabase = await createClient();
-  const { data: episode } = await supabase
+  const { data: { user } } = await supabase.auth.getUser();
+  // Admins can preview episodes of hidden series; everyone else sees only published ones (row-level security).
+  const { data: episode } = await (isAdmin(user) ? createAdminClient() : supabase)
     .from("episodes")
-    .select("*, series(id, series_title, collection_name), transcript_segments(start_ms, end_ms, text)")
+    .select("*, series(id, series_title, collection_name, published), transcript_segments(start_ms, end_ms, text)")
     .eq("id", id)
     .order("start_ms", { referencedTable: "transcript_segments" })
     .maybeSingle();
@@ -22,6 +26,9 @@ export default async function WatchPage({ params }: PageProps<"/watch/[id]">) {
       <NextLink href="/series" className="eyebrow">
         {episode.series?.series_title ?? episode.series?.collection_name}
       </NextLink>
+      {episode.series && !episode.series.published && (
+        <p className="mt-3 rounded bg-[#FBF0D9] px-3 py-2 text-sm text-[#8A6110]">Preview: this series is hidden. Only admins can see it until it’s published.</p>
+      )}
       <h1 className="mt-2 mb-1 font-serif text-4xl text-ink">
         {episode.episode_number ? `${episode.episode_number}. ` : ""}
         {episode.episode_title}
