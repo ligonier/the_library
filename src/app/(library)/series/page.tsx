@@ -13,7 +13,7 @@ export default async function SeriesPage() {
     <div className="mx-auto max-w-[1280px] px-6 py-12 md:px-10">
       <div className="eyebrow">Teaching series</div>
       <h1 className="mt-3 mb-8 font-serif text-4xl text-ink">Series</h1>
-      {!series?.length && <p className="text-[#6B655B]">No series yet. Run the Iconik sync to load them.</p>}
+      {!series?.length && <p className="text-[#6B655B]">No series are published yet. An admin can publish them from the Admin page.</p>}
       <div className="grid gap-10">
         {series?.map((s) => (
           <section key={s.id}>

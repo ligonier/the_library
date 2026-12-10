@@ -1,12 +1,14 @@
 // Copies Iconik collections (series) and their video assets (episodes + transcripts) into Supabase.
 // Usage: node --env-file=.env.local scripts/sync-iconik.mjs <iconik-collection-id> [...more ids]
-// Safe to re-run: rows are keyed on Iconik ids, and each episode's transcript is replaced.
+// The admin page (/admin) runs the same syncCollection. Safe to re-run: rows are keyed on Iconik ids,
+// each episode's transcript is replaced, and episodes no longer in the collection are removed.
+// Never touches series.published: publishing is the admin's call.
 import { createClient } from "@supabase/supabase-js";
 
 const ICONIK = "https://app.iconik.io/API";
 
 // Iconik search results return every metadata value as an array.
-const first = (v) => (Array.isArray(v) ? v[0] : v) ?? null;
+export const first = (v) => (Array.isArray(v) ? v[0] : v) ?? null;
 const date = (v) => (first(v) ? String(first(v)).slice(0, 10) : null);
 
 export function toSeries(collection) {
@@ -50,9 +52,23 @@ export function toSegments(segments, episodeId) {
     }));
 }
 
+// Format sub-collections hold copies of the same episode. Keep one asset per Brightcove reference id,
+// preferring a copy filed directly in the series collection, then one with a transcript summary.
+export function pickEpisodes(assets, collectionId) {
+  const rank = (a) => (a.in_collections?.includes(collectionId) ? 0 : 2) + (first(a.metadata?.TranscriptionSummary) ? 0 : 1);
+  const byKey = new Map();
+  for (const a of [...assets].sort((x, y) => rank(x) - rank(y))) {
+    const key = first(a.metadata?.BrightCoveReferenceID) ?? a.id;
+    if (!byKey.has(key)) byKey.set(key, a);
+  }
+  return [...byKey.values()];
+}
+
 // The Iconik app is a "Backend service": trade its client id and secret for a 12-hour access token (OAuth client credentials).
-let accessToken;
+// The token is kept until a minute before it expires, because the app server reuses this module across requests.
+let token = { value: null, expiresAt: 0 };
 async function getAccessToken() {
+  if (token.value && Date.now() < token.expiresAt) return token.value;
   const res = await fetch(`${ICONIK}/auth/v1/oauth/token/`, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -63,11 +79,13 @@ async function getAccessToken() {
     }),
   });
   if (!res.ok) throw new Error(`Iconik token: ${res.status} ${await res.text()}`);
-  return (await res.json()).access_token;
+  const { access_token, expires_in = 3600 } = await res.json();
+  token = { value: access_token, expiresAt: Date.now() + (expires_in - 60) * 1000 };
+  return access_token;
 }
 
-async function iconik(path, body) {
-  accessToken ??= await getAccessToken(); // shortcut: one token per run, fine while a sync takes well under 12 hours
+export async function iconik(path, body) {
+  const accessToken = await getAccessToken();
   const res = await fetch(`${ICONIK}${path}`, {
     method: body ? "POST" : "GET",
     headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
@@ -77,7 +95,7 @@ async function iconik(path, body) {
   return res.json();
 }
 
-async function allPages(fetchPage) {
+export async function allPages(fetchPage) {
   const out = [];
   for (let page = 1; ; page++) {
     const { objects = [], pages = 1 } = await fetchPage(page);
@@ -86,16 +104,19 @@ async function allPages(fetchPage) {
   }
 }
 
-async function syncCollection(db, collectionId) {
+export async function syncCollection(db, collectionId) {
   const [collection] = (await iconik("/search/v1/search/", { doc_types: ["collections"], query: `id:${collectionId}` })).objects;
   if (!collection) throw new Error(`Collection ${collectionId} not found in Iconik`);
 
-  const assets = await allPages((page) =>
-    iconik(`/search/v1/search/?per_page=100&page=${page}`, {
-      doc_types: ["assets"],
-      filter: { operator: "AND", terms: [{ name: "in_collections", value: collectionId }, { name: "media_type", value: "video" }] },
-    }),
-  );
+  // Videos may sit in the series collection itself or in format sub-collections (FullResTexted, ForEdovo, ...).
+  const videosIn = (field) =>
+    allPages((page) =>
+      iconik(`/search/v1/search/?per_page=100&page=${page}`, {
+        doc_types: ["assets"],
+        filter: { operator: "AND", terms: [{ name: field, value: collectionId }, { name: "media_type", value: "video" }] },
+      }),
+    );
+  const assets = pickEpisodes([...(await videosIn("in_collections")), ...(await videosIn("ancestor_collections"))], collectionId);
 
   // The collection has no Series Title of its own; every episode carries it.
   const series = { ...toSeries(collection), series_title: first(assets[0]?.metadata?.SeriesTitle), synced_at: new Date().toISOString() };
@@ -115,6 +136,12 @@ async function syncCollection(db, collectionId) {
     }
     console.log(`  ${asset.title}: ${segments.length} transcript lines`);
   }
+
+  const keep = assets.map((a) => a.id);
+  let stale = db.from("episodes").delete().eq("series_id", seriesRow.id);
+  if (keep.length) stale = stale.not("iconik_asset_id", "in", `(${keep.join(",")})`);
+  const { error: staleErr } = await stale;
+  if (staleErr) throw staleErr;
   console.log(`${collection.title}: ${assets.length} episodes`);
 }
 

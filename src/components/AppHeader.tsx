@@ -1,4 +1,5 @@
 import NextLink from "next/link";
+import { isAdmin } from "@/lib/admin";
 import { createClient } from "@/lib/supabase/server";
 
 const NAV = [
@@ -30,6 +31,9 @@ export async function AppHeader() {
             {item.label}
           </NextLink>
         ))}
+        {isAdmin(user) && (
+          <NextLink href="/admin" className="text-[11px] font-extrabold uppercase tracking-[.1em] text-[#333] hover:text-olive">Admin</NextLink>
+        )}
         {user && (
           <form action="/auth/signout" method="post" className="flex items-center gap-3">
             <span className="text-xs text-[#6B655B]">{user.email}</span>

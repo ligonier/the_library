@@ -1,12 +1,12 @@
-// node --test scripts/*.test.mjs  (fixtures trimmed from the AL14 Calvinism collection in Iconik)
+// node --test scripts/*.test.mjs  (fixtures trimmed from the CAL14 Calvinism collection in Iconik)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { toEpisode, toSegments, toSeries } from "./sync-iconik.mjs";
+import { pickEpisodes, toEpisode, toSegments, toSeries } from "./sync-iconik.mjs";
 
 test("maps a collection", () => {
-  assert.deepEqual(toSeries({ id: "c1", title: "AL14 Calvinism", metadata: { Description: ["It is impossible…"] } }), {
+  assert.deepEqual(toSeries({ id: "c1", title: "CAL14 Calvinism", metadata: { Description: ["It is impossible…"] } }), {
     iconik_collection_id: "c1",
-    collection_name: "AL14 Calvinism",
+    collection_name: "CAL14 Calvinism",
     description: "It is impossible…",
   });
 });
@@ -56,4 +56,20 @@ test("keeps one transcription, sorted, with line breaks collapsed", () => {
     "e1",
   );
   assert.deepEqual(segs.map((s) => s.text), ["Welcome to the first of our series", "where we will explore the question"]);
+});
+
+test("keeps one copy of each episode across format sub-collections", () => {
+  const ref = (r, extra = {}) => ({ BrightCoveReferenceID: [r], ...extra });
+  const picked = pickEpisodes(
+    [
+      { id: "edovo-1", in_collections: ["sub2"], metadata: ref("CHO02MI.01") },
+      { id: "texted-1", in_collections: ["sub1"], metadata: ref("CHO02MI.01", { TranscriptionSummary: ["…"] }) },
+      { id: "direct-2", in_collections: ["series"], metadata: ref("CHO02MI.02") },
+      { id: "texted-2", in_collections: ["sub1"], metadata: ref("CHO02MI.02", { TranscriptionSummary: ["…"] }) },
+      { id: "no-ref", in_collections: ["sub1"], metadata: {} },
+      { id: "no-ref", in_collections: ["sub1"], metadata: {} },
+    ],
+    "series",
+  );
+  assert.deepEqual(picked.map((a) => a.id).sort(), ["direct-2", "no-ref", "texted-1"]);
 });
