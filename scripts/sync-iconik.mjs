@@ -12,7 +12,9 @@ export const first = (v) => (Array.isArray(v) ? v[0] : v) ?? null;
 const date = (v) => (first(v) ? String(first(v)).slice(0, 10) : null);
 
 // "Episode Search Tags" is a list field, but a value may also hold a comma-separated list.
-export const tags = (v) => [...new Set((v ?? []).flatMap((t) => String(t).split(",")).map((t) => t.trim()).filter(Boolean))];
+// A value may hold several tags split by commas, but a piece starting "and"/"or" means the commas belong to one tag ("Prophet, Priest, and King").
+const splitTag = (t) => (t.split(",").some((x) => /^\s*(and|or)\s/i.test(x)) ? [t] : t.split(","));
+export const tags = (v) => [...new Set((v ?? []).flatMap((t) => splitTag(String(t))).map((t) => t.trim()).filter(Boolean))];
 
 export function toSeries(collection) {
   const m = collection.metadata ?? {};

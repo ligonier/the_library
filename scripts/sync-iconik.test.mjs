@@ -77,6 +77,7 @@ test("keeps one copy of each episode across format sub-collections", () => {
 test("reads Episode Search Tags as a list or a comma-separated value", () => {
   assert.deepEqual(tags(["Grace", "Sovereignty of God"]), ["Grace", "Sovereignty of God"]);
   assert.deepEqual(tags(["Grace, Prayer ,", "Grace"]), ["Grace", "Prayer"]);
+  assert.deepEqual(tags(["Prophet, Priest, and King", "Christ the Mediator"]), ["Prophet, Priest, and King", "Christ the Mediator"]);
   assert.deepEqual(tags(undefined), []);
 });
 
