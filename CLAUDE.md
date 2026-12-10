@@ -49,7 +49,7 @@ Iconik → `scripts/sync-iconik.mjs` (`syncCollection`) → Supabase → pages; 
 
 ## Pages
 
-- `/` Discover · `/scripture` · `/topics` (from `episodes.search_tags`) · `/ask` (placeholder)
+- `/` Discover · `/scripture` · `/topics` (from `episodes.search_tags`: Most taught cards, Bible-book tags, an A–Z index with a search; `?t=` shows a topic's messages grouped by series with related topics) · `/ask` (placeholder)
 - `/series` Teaching Series · `/conferences?c=national|always-ready|regional&y=<year>` (year from the collection name)
 - `/watch/[id]`: player with a tabbed panel beside it (HeroUI `Tabs`): **Transcript** (clickable, searchable), **Moments** (the episode's Iconik clips with Play and Clip, then the user's own "My clips"), **Discussion** ("My notes": the user's private notes, each pinned to the video time when saved; `addNote` / `deleteNote` in `watch/[id]/actions.ts`), **Details** (speaker, series, message, length from `duration_ms`, release date, product code). Making a clip: shift-click two transcript lines, or Clip on a Moment, opens a "Your clip" bar under the video (HeroUI range `Slider` in whole seconds; handles snap to transcript line starts/ends in the direction they move) with Preview and Save (`saveClip` / `deleteClip` in `watch/[id]/actions.ts`). Below: summary, topics, then "Clips from this message" as thumbnail cards. Playing a clip seeks to the in point and pauses at the out point.
 - Shared pieces: `src/components/SeriesShowcase.tsx`, `EpisodePlayer.tsx`, `src/lib/series.ts`, `src/lib/topics.ts`

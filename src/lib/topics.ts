@@ -6,15 +6,17 @@ export type TaggedEpisode = {
   id: string;
   episode_number: number | null;
   episode_title: string;
+  speaker: string | null;
+  duration_ms: number | null;
   search_tags: string[];
-  series: { series_title: string | null; collection_name: string } | null;
+  series: { id: string; series_title: string | null; collection_name: string } | null;
 };
 
 export async function getTaggedEpisodes() {
   const supabase = await createClient();
   const { data } = await supabase
     .from("episodes")
-    .select("id, episode_number, episode_title, search_tags, series(series_title, collection_name)")
+    .select("id, episode_number, episode_title, speaker, duration_ms, search_tags, series(id, series_title, collection_name)")
     .order("episode_number");
   return (data ?? []) as unknown as TaggedEpisode[]; // series is one row per episode (many-to-one)
 }
