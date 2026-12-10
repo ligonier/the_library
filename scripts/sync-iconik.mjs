@@ -1,0 +1,117 @@
+// Copies Iconik collections (series) and their video assets (episodes + transcripts) into Supabase.
+// Usage: node --env-file=.env.local scripts/sync-iconik.mjs <iconik-collection-id> [...more ids]
+// Safe to re-run: rows are keyed on Iconik ids, and each episode's transcript is replaced.
+import { createClient } from "@supabase/supabase-js";
+
+const ICONIK = "https://app.iconik.io/API";
+
+// Iconik search results return every metadata value as an array.
+const first = (v) => (Array.isArray(v) ? v[0] : v) ?? null;
+const date = (v) => (first(v) ? String(first(v)).slice(0, 10) : null);
+
+export function toSeries(collection) {
+  const m = collection.metadata ?? {};
+  return {
+    iconik_collection_id: collection.id,
+    collection_name: collection.title,
+    description: first(m.Description),
+  };
+}
+
+export function toEpisode(asset, seriesId) {
+  const m = asset.metadata ?? {};
+  return {
+    series_id: seriesId,
+    iconik_asset_id: asset.id,
+    episode_title: first(m.TeachingTitle) ?? asset.title,
+    episode_number: first(m.EpisodeNumber) == null ? null : Number(first(m.EpisodeNumber)),
+    product_code: first(m.Product_Code),
+    speaker: first(m.Speaker),
+    release_date: date(m.ReleaseDate),
+    summary: first(m.TranscriptionSummary),
+    topics: (m.TranscriptionTopics ?? []).map(String),
+    duration_ms: asset.duration_milliseconds ?? null,
+    brightcove_reference_id: first(m.BrightCoveReferenceID),
+    synced_at: new Date().toISOString(),
+  };
+}
+
+// Keeps one transcription (the first seen) so a second language never interleaves.
+export function toSegments(segments, episodeId) {
+  const transcriptionId = segments[0]?.transcription_id;
+  return segments
+    .filter((s) => s.transcription_id === transcriptionId && s.segment_text)
+    .sort((a, b) => a.time_start_milliseconds - b.time_start_milliseconds)
+    .map((s) => ({
+      episode_id: episodeId,
+      start_ms: s.time_start_milliseconds,
+      end_ms: s.time_end_milliseconds,
+      text: s.segment_text.replace(/\s+/g, " ").trim(),
+    }));
+}
+
+async function iconik(path, body) {
+  const res = await fetch(`${ICONIK}${path}`, {
+    method: body ? "POST" : "GET",
+    headers: {
+      "App-ID": process.env.ICONIK_APP_ID,
+      "Auth-Token": process.env.ICONIK_AUTH_TOKEN,
+      "Content-Type": "application/json",
+    },
+    body: body && JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(`Iconik ${path}: ${res.status} ${await res.text()}`);
+  return res.json();
+}
+
+async function allPages(fetchPage) {
+  const out = [];
+  for (let page = 1; ; page++) {
+    const { objects = [], pages = 1 } = await fetchPage(page);
+    out.push(...objects);
+    if (page >= pages) return out;
+  }
+}
+
+async function syncCollection(db, collectionId) {
+  const [collection] = (await iconik("/search/v1/search/", { doc_types: ["collections"], query: `id:${collectionId}` })).objects;
+  if (!collection) throw new Error(`Collection ${collectionId} not found in Iconik`);
+
+  const assets = await allPages((page) =>
+    iconik(`/search/v1/search/?per_page=100&page=${page}`, {
+      doc_types: ["assets"],
+      filter: { operator: "AND", terms: [{ name: "in_collections", value: collectionId }, { name: "media_type", value: "video" }] },
+    }),
+  );
+
+  // The collection has no Series Title of its own; every episode carries it.
+  const series = { ...toSeries(collection), series_title: first(assets[0]?.metadata?.SeriesTitle), synced_at: new Date().toISOString() };
+  const { data: seriesRow, error } = await db.from("series").upsert(series, { onConflict: "iconik_collection_id" }).select("id").single();
+  if (error) throw error;
+
+  for (const asset of assets) {
+    const { data: ep, error: epErr } = await db.from("episodes").upsert(toEpisode(asset, seriesRow.id), { onConflict: "iconik_asset_id" }).select("id").single();
+    if (epErr) throw epErr;
+
+    const raw = await allPages((page) => iconik(`/assets/v1/assets/${asset.id}/segments/?segment_type=TRANSCRIPTION&per_page=100&page=${page}`));
+    const segments = toSegments(raw, ep.id);
+    await db.from("transcript_segments").delete().eq("episode_id", ep.id);
+    if (segments.length) {
+      const { error: segErr } = await db.from("transcript_segments").insert(segments);
+      if (segErr) throw segErr;
+    }
+    console.log(`  ${asset.title}: ${segments.length} transcript lines`);
+  }
+  console.log(`${collection.title}: ${assets.length} episodes`);
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const ids = process.argv.slice(2);
+  const missing = ["ICONIK_APP_ID", "ICONIK_AUTH_TOKEN", "NEXT_PUBLIC_SUPABASE_URL", "SUPABASE_SECRET_KEY"].filter((k) => !process.env[k]);
+  if (!ids.length || missing.length) {
+    console.error(missing.length ? `Missing in .env.local: ${missing.join(", ")}` : "Usage: node --env-file=.env.local scripts/sync-iconik.mjs <collection-id> [...]");
+    process.exit(1);
+  }
+  const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SECRET_KEY, { auth: { persistSession: false } });
+  for (const id of ids) await syncCollection(db, id);
+}

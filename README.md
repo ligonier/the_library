@@ -21,6 +21,18 @@ The allowlist is checked in three places: the login action, the proxy, and a dat
 1. Apply `supabase/migrations/` (`supabase db push --remote`). To add a tester: add them to `ALLOWED_EMAILS` and `insert into public.allowed_emails (email) values ('name@example.com');`
 2. Authentication → URL Configuration: add `http://localhost:3000/auth/callback` (and the Railway URL later) to Redirect URLs.
 
+## Videos
+
+Iconik is the source of truth for series and episode metadata and transcripts; the app reads a copy in Supabase. Video plays from Brightcove, looked up by each episode's Brightcove reference id (Mux later).
+
+1. Apply `supabase/migrations/` (adds `series`, `episodes`, `transcript_segments`).
+2. In `.env.local` set `SUPABASE_SECRET_KEY`, `ICONIK_APP_ID`, `ICONIK_AUTH_TOKEN`, `BRIGHTCOVE_ACCOUNT_ID` and `BRIGHTCOVE_POLICY_KEY` (see `.env.example`).
+3. Sync one or more Iconik collections, e.g. AL14 Calvinism:
+   `node --env-file=.env.local scripts/sync-iconik.mjs 2d9962e6-e4f4-11f1-bea4-daa704e2c5a4`
+   Re-run any time; rows are keyed on Iconik ids. Tests: `node --test scripts/*.test.mjs`.
+
+Pages: `/series` lists series and episodes, `/watch/<episode id>` plays one with its clickable transcript.
+
 ## Layout
 
 - `src/app/(library)/` signed-in pages, sharing the header in `src/components/AppHeader.tsx`
