@@ -51,5 +51,5 @@ Iconik → `scripts/sync-iconik.mjs` (`syncCollection`) → Supabase → pages; 
 
 - `/` Discover · `/scripture` · `/topics` (from `episodes.search_tags`) · `/ask` (placeholder)
 - `/series` Teaching Series · `/conferences?c=national|always-ready|regional&y=<year>` (year from the collection name)
-- `/watch/[id]`: player + clickable transcript, summary, topics, then "Clips from this message" (Play seeks to the in point and pauses at the out point)
+- `/watch/[id]`: player with a tabbed panel beside it (HeroUI `Tabs`): **Transcript** (clickable, searchable), **Moments** (the episode's clips as a list), **Discussion** (empty state only: no comments data model yet), **Details** (speaker, series, message, length from `duration_ms`, release date, product code). Below: summary, topics, then "Clips from this message" as thumbnail cards. Playing a clip seeks to the in point and pauses at the out point.
 - Shared pieces: `src/components/SeriesShowcase.tsx`, `EpisodePlayer.tsx`, `src/lib/series.ts`, `src/lib/topics.ts`

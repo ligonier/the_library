@@ -1,5 +1,6 @@
 "use client";
 
+import { Tabs } from "@heroui/react";
 import { useRef, useState } from "react";
 
 type Segment = { start_ms: number; end_ms: number; text: string };
@@ -10,11 +11,20 @@ const clock = (ms: number) => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 };
 
-// children (the summary and topics) sit between the player and the clips, which close the page.
-export function EpisodePlayer({ src, poster, segments, clips, children }: { src: string; poster: string | null; segments: Segment[]; clips: Clip[]; children?: React.ReactNode }) {
+// Beside the video: a Transcript / Moments / Discussion / Details panel. children (the summary and topics) sit between the player and the clips, which close the page.
+export function EpisodePlayer({ src, poster, segments, clips, details, children }: { src: string; poster: string | null; segments: Segment[]; clips: Clip[]; details: [string, string][]; children?: React.ReactNode }) {
   const video = useRef<HTMLVideoElement>(null);
   const [now, setNow] = useState(0);
   const [playing, setPlaying] = useState<Clip | null>(null); // the clip being played, which stops at its out point
+  const [query, setQuery] = useState("");
+  const shown = query ? segments.filter((s) => s.text.toLowerCase().includes(query.toLowerCase())) : segments;
+
+  function seek(ms: number) {
+    if (!video.current) return;
+    setPlaying(null);
+    video.current.currentTime = ms / 1000;
+    void video.current.play();
+  }
 
   function playClip(c: Clip) {
     if (!video.current) return;
@@ -26,7 +36,7 @@ export function EpisodePlayer({ src, poster, segments, clips, children }: { src:
 
   return (
     <>
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(340px,400px)]">
       <video
         ref={video}
         src={src}
@@ -43,31 +53,96 @@ export function EpisodePlayer({ src, poster, segments, clips, children }: { src:
         }}
         className="aspect-video w-full rounded bg-black"
       />
-      {/* On wide screens the transcript is pinned to the video's height, so the row doesn't grow past the player. */}
-      <div className="relative">
-        <section aria-label="Transcript" className="max-h-[60vh] overflow-y-auto rounded border border-line p-3 lg:absolute lg:inset-0 lg:max-h-none">
-          {segments.length === 0 && <p className="p-2 text-sm text-[#6B655B]">No transcript yet.</p>}
-          {segments.map((s) => {
-            const active = now >= s.start_ms && now < s.end_ms;
-            return (
-              <button
-                key={s.start_ms}
-                type="button"
-                aria-current={active || undefined}
-                onClick={() => {
-                  if (!video.current) return;
-                  setPlaying(null);
-                  video.current.currentTime = s.start_ms / 1000;
-                  void video.current.play();
-                }}
-                className={`flex w-full gap-3 rounded px-2 py-1.5 text-left text-sm hover:bg-cream ${active ? "bg-cream font-semibold text-ink" : ""}`}
-              >
-                <span className="w-10 shrink-0 tabular-nums text-olive">{clock(s.start_ms)}</span>
-                <span>{s.text}</span>
-              </button>
-            );
-          })}
-        </section>
+      {/* On wide screens the panel is pinned to the video's height, so the row doesn't grow past the player. */}
+      <div className="relative min-h-[60vh] lg:min-h-0">
+        <Tabs variant="secondary" aria-label="About this message" className="absolute inset-0 flex flex-col rounded border border-line bg-white">
+          <Tabs.ListContainer className="border-b border-line px-2">
+            <Tabs.List className="w-full">
+              {["Transcript", "Moments", "Discussion", "Details"].map((t) => (
+                <Tabs.Tab key={t} id={t} className="h-11 flex-1 px-2 text-[11px] font-extrabold uppercase tracking-[.08em] text-[#6B655B]">
+                  {t}
+                  <Tabs.Indicator className="bg-olive" />
+                </Tabs.Tab>
+              ))}
+            </Tabs.List>
+          </Tabs.ListContainer>
+
+          <Tabs.Panel id="Transcript" className="min-h-0 flex-1 overflow-y-auto p-3">
+            {segments.length === 0 ? (
+              <p className="p-2 text-sm text-[#6B655B]">No transcript yet.</p>
+            ) : (
+              <input
+                type="search"
+                aria-label="Search this transcript"
+                placeholder="Search what was said"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                className="mb-2 h-9 w-full rounded-full border border-line px-4 text-sm outline-none focus:border-olive"
+              />
+            )}
+            {shown.map((s) => {
+              const active = now >= s.start_ms && now < s.end_ms;
+              return (
+                <button
+                  key={s.start_ms}
+                  type="button"
+                  aria-current={active || undefined}
+                  onClick={() => seek(s.start_ms)}
+                  className={`flex w-full gap-3 rounded px-2 py-1.5 text-left text-sm hover:bg-cream ${active ? "bg-cream font-semibold text-ink" : ""}`}
+                >
+                  <span className="w-10 shrink-0 tabular-nums text-olive">{clock(s.start_ms)}</span>
+                  <span>{s.text}</span>
+                </button>
+              );
+            })}
+            {query && shown.length === 0 && <p className="p-2 text-sm text-[#6B655B]">Nothing matches “{query}”.</p>}
+          </Tabs.Panel>
+
+          <Tabs.Panel id="Moments" className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
+            {clips.length === 0 ? (
+              <p className="py-4 text-sm text-[#6B655B]">No moments marked in this message yet.</p>
+            ) : (
+              <>
+                <p className="mt-3 mb-1 text-xs text-[#6B655B]">Marked by Ligonier editors. Play a moment to hear just that part.</p>
+                <ul>
+                  {clips.map((c) => (
+                    <li key={c.id} className="flex items-center gap-3 border-b border-[#F0ECE3] py-3">
+                      <span className="w-11 shrink-0 text-xs font-extrabold tabular-nums text-olive">{clock(c.start_ms)}</span>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[15px] text-ink">{c.title}</p>
+                        <p className="text-xs text-[#6B655B]">{clock(c.end_ms - c.start_ms)}{playing?.id === c.id && " · Playing"}</p>
+                      </div>
+                      <button type="button" onClick={() => playClip(c)} aria-label={`Play moment: ${c.title}`} className="h-8 rounded-sm border border-[#768D2F] px-3 text-[10.5px] font-extrabold uppercase tracking-[.1em] text-olive hover:bg-cream">
+                        Play
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </Tabs.Panel>
+
+          <Tabs.Panel id="Discussion" className="min-h-0 flex-1 overflow-y-auto px-4 py-6 text-center">
+            {/* No data model for comments yet: the panel shows what's coming, with the composer disabled. */}
+            <p className="font-serif text-xl text-ink">No discussion yet</p>
+            <p className="mx-auto mt-2 max-w-xs text-sm text-[#6B655B]">Soon you’ll be able to comment at a moment in this message, with your study group or publicly.</p>
+            <div className="mt-5 flex gap-2">
+              <input disabled aria-label={`Comment at ${clock(now)}`} placeholder={`Comment at ${clock(now)}`} className="h-10 min-w-0 flex-1 rounded-sm border border-line px-3 text-sm disabled:bg-cream" />
+              <button type="button" disabled className="h-10 rounded-sm bg-accent px-4 text-[11.5px] font-extrabold uppercase tracking-[.1em] text-white disabled:opacity-50">Post</button>
+            </div>
+          </Tabs.Panel>
+
+          <Tabs.Panel id="Details" className="min-h-0 flex-1 overflow-y-auto px-5 pb-5 text-sm">
+            <dl>
+              {details.map(([k, v]) => (
+                <div key={k} className="flex gap-3 border-b border-[#F0ECE3] py-3">
+                  <dt className="w-28 shrink-0 text-[#6B655B]">{k}</dt>
+                  <dd className="text-ink">{v}</dd>
+                </div>
+              ))}
+            </dl>
+          </Tabs.Panel>
+        </Tabs>
       </div>
     </div>
 

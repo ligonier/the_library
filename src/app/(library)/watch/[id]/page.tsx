@@ -25,8 +25,19 @@ export default async function WatchPage({ params }: PageProps<"/watch/[id]">) {
 
   const playback = episode.brightcove_reference_id ? await getBrightcovePlayback(episode.brightcove_reference_id) : null;
 
+  // Details tab: only fields that have a value.
+  const minutes = episode.duration_ms ? Math.round(episode.duration_ms / 60000) : null;
+  const details = ([
+    ["Teacher", episode.speaker],
+    ["Series", episode.series?.series_title ?? episode.series?.collection_name],
+    ["Message", episode.episode_number && String(episode.episode_number)],
+    ["Length", minutes && `${minutes} min`],
+    ["Released", episode.release_date && new Date(`${episode.release_date}T00:00:00`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })],
+    ["Product code", episode.product_code],
+  ] as [string, string | null][]).filter((d): d is [string, string] => !!d[1]);
+
   // Summary and topics: under the player, above the clips.
-  const details = (
+  const about = (
     <>
       {episode.summary && (
         <section className="mt-8 max-w-3xl">
@@ -66,13 +77,13 @@ export default async function WatchPage({ params }: PageProps<"/watch/[id]">) {
       </p>
 
       {playback ? (
-        <EpisodePlayer src={playback.src} poster={playback.poster} segments={episode.transcript_segments ?? []} clips={episode.clips ?? []}>
-          {details}
+        <EpisodePlayer src={playback.src} poster={playback.poster} segments={episode.transcript_segments ?? []} clips={episode.clips ?? []} details={details}>
+          {about}
         </EpisodePlayer>
       ) : (
         <>
           <p className="rounded border border-line p-6 text-[#6B655B]">This video isn’t available from Brightcove.</p>
-          {details}
+          {about}
         </>
       )}
     </div>
