@@ -15,6 +15,7 @@ export const CATEGORIES = [
       { id: "70f4b2c6-e4f3-11f1-a239-1e7b44c6e8f0", title: "BLE02 Blessings" },
       { id: "54774c60-bc4b-11f1-8039-662b80825544", title: "GOD14 - God Alone" },
       { id: "8381f74c-e4f7-11f1-946b-cec4ccf74c2d", title: "CHO02 - Chosen By God" },
+      { id: "ab2e380e-e511-11f1-933c-f61ad3a60e26", title: "MYS01 - Mystery of the Trinity" },
     ],
   },
   {
