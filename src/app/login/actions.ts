@@ -2,7 +2,7 @@
 
 import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
-import { ALLOWED_EMAIL_DOMAIN, isAllowedEmail } from "@/lib/auth";
+import { isAllowedEmail } from "@/lib/auth";
 
 export type LoginState = { status: "idle" | "sent" | "error"; message?: string };
 
@@ -11,7 +11,7 @@ export async function sendMagicLink(_prev: LoginState, formData: FormData): Prom
   const next = String(formData.get("next") ?? "/");
 
   if (!isAllowedEmail(email)) {
-    return { status: "error", message: `Use your @${ALLOWED_EMAIL_DOMAIN} email address.` };
+    return { status: "error", message: "That email is not on the list for this preview." };
   }
 
   const origin = (await headers()).get("origin") ?? "http://localhost:3000";

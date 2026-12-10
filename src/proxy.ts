@@ -4,7 +4,7 @@ import { isAllowedEmail } from "@/lib/auth";
 
 const PUBLIC_PATHS = ["/login", "/auth"];
 
-// Refreshes the Supabase session and keeps everything behind a @ligonier.org sign-in.
+// Refreshes the Supabase session and keeps everything behind a sign-in from the allowlist.
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
 

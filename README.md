@@ -14,11 +14,11 @@ npm run dev                   # http://localhost:3000
 
 ## Sign-in
 
-Magic-link email sign-in, limited to `@ligonier.org` addresses. Every page except `/login` and `/auth/*` requires a session (`src/proxy.ts`).
+Magic-link email sign-in, limited to an allowlist of emails (`ALLOWED_EMAILS` in `.env.local`). Every page except `/login` and `/auth/*` requires a session (`src/proxy.ts`).
 
-The domain is checked in three places: the login action, the proxy, and a database trigger in `supabase/migrations/` (the real gate, since the publishable key can call the Auth API directly). One-time Supabase setup:
+The allowlist is checked in three places: the login action, the proxy, and a database trigger in `supabase/migrations/` (the real gate, since the publishable key can call the Auth API directly). One-time Supabase setup:
 
-1. Run `supabase/migrations/20261210000000_restrict_email_domain.sql` in the SQL editor.
+1. Apply `supabase/migrations/` (`supabase db push --remote`). To add a tester: add them to `ALLOWED_EMAILS` and `insert into public.allowed_emails (email) values ('name@example.com');`
 2. Authentication → URL Configuration: add `http://localhost:3000/auth/callback` (and the Railway URL later) to Redirect URLs.
 
 ## Layout

@@ -15,8 +15,8 @@ export function LoginForm({ next }: { next: string }) {
     <form action={action} className="flex flex-col gap-4">
       <input type="hidden" name="next" value={next} />
       <TextField name="email" type="email" isRequired isInvalid={state.status === "error"}>
-        <Label>Work email</Label>
-        <Input placeholder="you@ligonier.org" autoComplete="email" />
+        <Label>Email</Label>
+        <Input placeholder="you@example.com" autoComplete="email" />
         <FieldError>{state.message}</FieldError>
       </TextField>
       <Button type="submit" isPending={pending} fullWidth>Email me a sign-in link</Button>
