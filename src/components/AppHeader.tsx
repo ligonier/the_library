@@ -5,7 +5,8 @@ import { createClient } from "@/lib/supabase/server";
 const NAV = [
   { href: "/", label: "Discover" },
   { href: "/scripture", label: "Scripture" },
-  { href: "/series", label: "Series" },
+  { href: "/series", label: "Teaching Series" },
+  { href: "/conferences", label: "Conferences" },
   { href: "/topics", label: "Topics" },
   { href: "/ask", label: "Ask" },
 ];
