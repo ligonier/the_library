@@ -7,11 +7,13 @@ import { getProductCollection, requireAdmin } from "@/lib/admin";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 // Copies the series from Iconik into Supabase after the response, so a long series doesn't hold the page.
-// With publish set, the series goes live once the copy succeeds.
-export async function syncSeries(formData: FormData) {
+// With publish, the series goes live once the copy succeeds.
+export const syncSeries = async (formData: FormData) => startSync(formData, false);
+export const syncAndPublishSeries = async (formData: FormData) => startSync(formData, true);
+
+async function startSync(formData: FormData, publish: boolean) {
   await requireAdmin();
   const id = String(formData.get("collectionId"));
-  const publish = formData.get("publish") === "1";
   const collection = await getProductCollection(id);
   const db = createAdminClient();
 

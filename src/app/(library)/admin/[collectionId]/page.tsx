@@ -4,6 +4,8 @@ import { requireAdmin } from "@/lib/admin";
 import { getBrightcovePlayback } from "@/lib/brightcove";
 import { createAdminClient } from "@/lib/supabase/admin";
 
+export const instant = false; // live data on every visit, like the rest of /admin
+
 // Readiness check for one synced series: every episode should play from Brightcove and have a transcript and a summary.
 export default async function AdminSeriesPage({ params }: PageProps<"/admin/[collectionId]">) {
   await requireAdmin();

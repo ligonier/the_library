@@ -2,7 +2,7 @@ import NextLink from "next/link";
 import { listProductSeries, requireAdmin } from "@/lib/admin";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { AutoRefresh } from "./AutoRefresh";
-import { publishSeries, syncSeries, unpublishSeries } from "./actions";
+import { publishSeries, syncAndPublishSeries, syncSeries, unpublishSeries } from "./actions";
 
 const button = "text-[11px] font-extrabold uppercase tracking-[.1em] text-olive hover:underline";
 
@@ -50,7 +50,7 @@ export default async function AdminPage() {
                         {!row && (
                           <>
                             <button formAction={syncSeries} className={button}>Sync</button>
-                            <button formAction={syncSeries} name="publish" value="1" className={button}>Sync &amp; publish</button>
+                            <button formAction={syncAndPublishSeries} className={button}>Sync &amp; publish</button>
                           </>
                         )}
                         {row && row.sync_status !== "syncing" && <button formAction={syncSeries} className={button}>Re-sync</button>}
