@@ -104,7 +104,8 @@ export async function allPages(fetchPage) {
   }
 }
 
-export async function syncCollection(db, collectionId) {
+// name overrides the Iconik title, for a series picked by a format folder such as "FullResTexted".
+export async function syncCollection(db, collectionId, name) {
   const [collection] = (await iconik("/search/v1/search/", { doc_types: ["collections"], query: `id:${collectionId}` })).objects;
   if (!collection) throw new Error(`Collection ${collectionId} not found in Iconik`);
 
@@ -119,7 +120,7 @@ export async function syncCollection(db, collectionId) {
   const assets = pickEpisodes([...(await videosIn("in_collections")), ...(await videosIn("ancestor_collections"))], collectionId);
 
   // The collection has no Series Title of its own; every episode carries it.
-  const series = { ...toSeries(collection), series_title: first(assets[0]?.metadata?.SeriesTitle), synced_at: new Date().toISOString() };
+  const series = { ...toSeries(collection), ...(name && { collection_name: name }), series_title: first(assets[0]?.metadata?.SeriesTitle), synced_at: new Date().toISOString() };
   const { data: seriesRow, error } = await db.from("series").upsert(series, { onConflict: "iconik_collection_id" }).select("id").single();
   if (error) throw error;
 
