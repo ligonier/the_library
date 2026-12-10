@@ -16,9 +16,10 @@ export default async function WatchPage({ params }: PageProps<"/watch/[id]">) {
   // Admins can preview episodes of hidden series; everyone else sees only published ones (row-level security).
   const { data: episode } = await (isAdmin(user) ? createAdminClient() : supabase)
     .from("episodes")
-    .select("*, series(id, series_title, collection_name, published), transcript_segments(start_ms, end_ms, text)")
+    .select("*, series(id, series_title, collection_name, published), transcript_segments(start_ms, end_ms, text), clips(id, title, start_ms, end_ms)")
     .eq("id", id)
     .order("start_ms", { referencedTable: "transcript_segments" })
+    .order("start_ms", { referencedTable: "clips" })
     .maybeSingle();
   if (!episode) notFound();
 
@@ -41,7 +42,7 @@ export default async function WatchPage({ params }: PageProps<"/watch/[id]">) {
       </p>
 
       {playback ? (
-        <EpisodePlayer src={playback.src} poster={playback.poster} segments={episode.transcript_segments ?? []} />
+        <EpisodePlayer src={playback.src} poster={playback.poster} segments={episode.transcript_segments ?? []} clips={episode.clips ?? []} />
       ) : (
         <p className="rounded border border-line p-6 text-[#6B655B]">This video isn’t available from Brightcove.</p>
       )}

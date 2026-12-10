@@ -1,7 +1,7 @@
 // node --test scripts/*.test.mjs  (fixtures trimmed from the CAL14 Calvinism collection in Iconik)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { pickEpisodes, tags, toEpisode, toSegments, toSeries } from "./sync-iconik.mjs";
+import { pickEpisodes, tags, toClip, toEpisode, toSegments, toSeries } from "./sync-iconik.mjs";
 
 test("maps a collection", () => {
   assert.deepEqual(toSeries({ id: "c1", title: "CAL14 Calvinism", metadata: { Description: ["It is impossible…"] } }), {
@@ -78,4 +78,11 @@ test("reads Episode Search Tags as a list or a comma-separated value", () => {
   assert.deepEqual(tags(["Grace", "Sovereignty of God"]), ["Grace", "Sovereignty of God"]);
   assert.deepEqual(tags(["Grace, Prayer ,", "Grace"]), ["Grace", "Prayer"]);
   assert.deepEqual(tags(undefined), []);
+});
+
+test("maps a subclip and drops the product code from its title", () => {
+  const clip = toClip({ id: "s1", title: "CAL14 – God Subdued My Heart", time_start_milliseconds: 90958, time_end_milliseconds: 146313 }, "e1");
+  assert.equal(clip.title, "God Subdued My Heart");
+  assert.deepEqual([clip.episode_id, clip.iconik_asset_id, clip.start_ms, clip.end_ms], ["e1", "s1", 90958, 146313]);
+  assert.equal(toClip({ id: "s2", title: "Holy, holy, holy", time_start_milliseconds: 0, time_end_milliseconds: 1 }, "e1").title, "Holy, holy, holy");
 });

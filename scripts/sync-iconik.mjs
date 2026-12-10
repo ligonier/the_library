@@ -56,6 +56,18 @@ export function toSegments(segments, episodeId) {
     }));
 }
 
+// A SUBCLIP asset marks an in and out point on its original video. Its title repeats the product code ("CAL14 – ...").
+export function toClip(asset, episodeId) {
+  return {
+    episode_id: episodeId,
+    iconik_asset_id: asset.id,
+    title: asset.title.replace(/^[A-Z]{2,}\d+\s*[–-]\s*/, ""),
+    start_ms: asset.time_start_milliseconds,
+    end_ms: asset.time_end_milliseconds,
+    synced_at: new Date().toISOString(),
+  };
+}
+
 // Format sub-collections hold copies of the same episode. Keep one asset per Brightcove reference id,
 // preferring a copy filed directly in the series collection, then one with a transcript summary.
 export function pickEpisodes(assets, collectionId) {
@@ -121,7 +133,9 @@ export async function syncCollection(db, collectionId, name) {
         filter: { operator: "AND", terms: [{ name: field, value: collectionId }, { name: "media_type", value: "video" }] },
       }),
     );
-  const assets = pickEpisodes([...(await videosIn("in_collections")), ...(await videosIn("ancestor_collections"))], collectionId);
+  const found = [...(await videosIn("in_collections")), ...(await videosIn("ancestor_collections"))].filter((a) => a.type !== "SUBCLIP");
+  const assets = pickEpisodes(found, collectionId);
+  const refOf = (a) => first(a.metadata?.BrightCoveReferenceID) ?? a.id;
 
   // The collection has no Series Title of its own; every episode carries it.
   const series = { ...toSeries(collection), ...(name && { collection_name: name }), series_title: first(assets[0]?.metadata?.SeriesTitle), synced_at: new Date().toISOString() };
@@ -139,7 +153,23 @@ export async function syncCollection(db, collectionId, name) {
       const { error: segErr } = await db.from("transcript_segments").insert(segments);
       if (segErr) throw segErr;
     }
-    console.log(`  ${asset.title}: ${segments.length} transcript lines`);
+
+    // Subclips may be cut from any copy of the episode, so look under every copy with the same Brightcove video.
+    const copies = [...new Set(found.filter((a) => refOf(a) === refOf(asset)).map((a) => a.id))];
+    const subclips = await allPages((page) =>
+      iconik(`/search/v1/search/?per_page=100&page=${page}`, {
+        doc_types: ["assets"],
+        include_fields: ["id", "title", "type", "time_start_milliseconds", "time_end_milliseconds"],
+        filter: { operator: "AND", terms: [{ name: "original_asset_id", value_in: copies }, { name: "type", value: "SUBCLIP" }, { name: "status", value: "ACTIVE" }] },
+      }),
+    );
+    const clips = subclips.filter((c) => c.time_end_milliseconds > c.time_start_milliseconds).map((c) => toClip(c, ep.id));
+    await db.from("clips").delete().eq("episode_id", ep.id);
+    if (clips.length) {
+      const { error: clipErr } = await db.from("clips").insert(clips);
+      if (clipErr) throw clipErr;
+    }
+    console.log(`  ${asset.title}: ${segments.length} transcript lines, ${clips.length} clips`);
   }
 
   const keep = assets.map((a) => a.id);
