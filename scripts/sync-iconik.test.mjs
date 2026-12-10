@@ -1,7 +1,7 @@
 // node --test scripts/*.test.mjs  (fixtures trimmed from the CAL14 Calvinism collection in Iconik)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { pickEpisodes, toEpisode, toSegments, toSeries } from "./sync-iconik.mjs";
+import { pickEpisodes, tags, toEpisode, toSegments, toSeries } from "./sync-iconik.mjs";
 
 test("maps a collection", () => {
   assert.deepEqual(toSeries({ id: "c1", title: "CAL14 Calvinism", metadata: { Description: ["It is impossible…"] } }), {
@@ -72,4 +72,10 @@ test("keeps one copy of each episode across format sub-collections", () => {
     "series",
   );
   assert.deepEqual(picked.map((a) => a.id).sort(), ["direct-2", "no-ref", "texted-1"]);
+});
+
+test("reads Episode Search Tags as a list or a comma-separated value", () => {
+  assert.deepEqual(tags(["Grace", "Sovereignty of God"]), ["Grace", "Sovereignty of God"]);
+  assert.deepEqual(tags(["Grace, Prayer ,", "Grace"]), ["Grace", "Prayer"]);
+  assert.deepEqual(tags(undefined), []);
 });

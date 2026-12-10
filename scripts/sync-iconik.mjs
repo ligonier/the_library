@@ -11,6 +11,9 @@ const ICONIK = "https://app.iconik.io/API";
 export const first = (v) => (Array.isArray(v) ? v[0] : v) ?? null;
 const date = (v) => (first(v) ? String(first(v)).slice(0, 10) : null);
 
+// "Episode Search Tags" is a list field, but a value may also hold a comma-separated list.
+export const tags = (v) => [...new Set((v ?? []).flatMap((t) => String(t).split(",")).map((t) => t.trim()).filter(Boolean))];
+
 export function toSeries(collection) {
   const m = collection.metadata ?? {};
   return {
@@ -32,6 +35,7 @@ export function toEpisode(asset, seriesId) {
     release_date: date(m.ReleaseDate),
     summary: first(m.TranscriptionSummary),
     topics: (m.TranscriptionTopics ?? []).map(String),
+    search_tags: tags(m.EpisodeSearchTags),
     duration_ms: asset.duration_milliseconds ?? null,
     brightcove_reference_id: first(m.BrightCoveReferenceID),
     synced_at: new Date().toISOString(),

@@ -1,6 +1,6 @@
 import NextLink from "next/link";
 import { Card } from "@heroui/react";
-import { TOPICS } from "@/lib/catalog";
+import { countTopics, getTaggedEpisodes } from "@/lib/topics";
 
 const PASSAGES = [
   { ref: "Isaiah 6", title: "The holiness of God" },
@@ -12,7 +12,8 @@ const PASSAGES = [
 // Signed-in pages read the session (and the URL) on every request; they aren't expected to navigate instantly.
 export const instant = false;
 
-export default function DiscoverPage() {
+export default async function DiscoverPage() {
+  const topics = countTopics(await getTaggedEpisodes()).slice(0, 12);
   return (
     <>
       <section className="bg-cream px-6 pb-16 pt-14 md:px-10">
@@ -66,9 +67,9 @@ export default function DiscoverPage() {
             <NextLink href="/topics" className="text-[11px] font-extrabold uppercase tracking-[.1em] text-olive">All topics →</NextLink>
           </div>
           <div className="flex flex-wrap gap-2">
-            {Object.values(TOPICS).flat().slice(0, 12).map((t) => (
-              <NextLink key={t} href={`/topics?t=${encodeURIComponent(t)}`} className="rounded-full border border-line px-3 py-1.5 text-sm hover:border-olive">
-                {t}
+            {topics.map((t) => (
+              <NextLink key={t.name} href={`/topics?t=${encodeURIComponent(t.name)}`} className="rounded-full border border-line px-3 py-1.5 text-sm hover:border-olive">
+                {t.name}
               </NextLink>
             ))}
           </div>

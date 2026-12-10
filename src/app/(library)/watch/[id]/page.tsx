@@ -52,12 +52,14 @@ export default async function WatchPage({ params }: PageProps<"/watch/[id]">) {
           <p className="leading-relaxed">{episode.summary}</p>
         </section>
       )}
-      {episode.topics?.length > 0 && (
+      {episode.search_tags?.length > 0 && (
         <section className="mt-6">
           <h2 className="mb-2 font-serif text-2xl text-ink">Topics</h2>
           <ul className="flex flex-wrap gap-2">
-            {episode.topics.map((t: string) => (
-              <li key={t} className="rounded-full border border-line px-3 py-1 text-sm">{t}</li>
+            {episode.search_tags.map((t: string) => (
+              <li key={t}>
+                <NextLink href={`/topics?t=${encodeURIComponent(t)}`} className="block rounded-full border border-line px-3 py-1 text-sm hover:border-olive">{t}</NextLink>
+              </li>
             ))}
           </ul>
         </section>
