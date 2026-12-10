@@ -23,6 +23,9 @@ export default async function WatchPage({ params }: PageProps<"/watch/[id]">) {
     .maybeSingle();
   if (!episode) notFound();
 
+  // The user's own notes, always through their client (never the admin one), so nobody sees another person's notes.
+  const { data: notes } = await supabase.from("notes").select("id, at_ms, body").eq("episode_id", id).eq("user_id", user!.id).order("at_ms");
+
   const playback = episode.brightcove_reference_id ? await getBrightcovePlayback(episode.brightcove_reference_id) : null;
 
   // Details tab: only fields that have a value.
@@ -77,7 +80,7 @@ export default async function WatchPage({ params }: PageProps<"/watch/[id]">) {
       </p>
 
       {playback ? (
-        <EpisodePlayer src={playback.src} poster={playback.poster} segments={episode.transcript_segments ?? []} clips={episode.clips ?? []} details={details}>
+        <EpisodePlayer src={playback.src} poster={playback.poster} segments={episode.transcript_segments ?? []} clips={episode.clips ?? []} details={details} episodeId={episode.id} notes={notes ?? []}>
           {about}
         </EpisodePlayer>
       ) : (

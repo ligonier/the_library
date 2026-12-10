@@ -2,8 +2,10 @@
 
 import { Tabs } from "@heroui/react";
 import { useRef, useState } from "react";
+import { addNote, deleteNote } from "@/app/(library)/watch/[id]/actions";
 
 type Segment = { start_ms: number; end_ms: number; text: string };
+type Note = { id: string; at_ms: number; body: string };
 type Clip = { id: string; title: string; start_ms: number; end_ms: number };
 
 const clock = (ms: number) => {
@@ -12,11 +14,12 @@ const clock = (ms: number) => {
 };
 
 // Beside the video: a Transcript / Moments / Discussion / Details panel. children (the summary and topics) sit between the player and the clips, which close the page.
-export function EpisodePlayer({ src, poster, segments, clips, details, children }: { src: string; poster: string | null; segments: Segment[]; clips: Clip[]; details: [string, string][]; children?: React.ReactNode }) {
+export function EpisodePlayer({ src, poster, segments, clips, details, episodeId, notes, children }: { src: string; poster: string | null; segments: Segment[]; clips: Clip[]; details: [string, string][]; episodeId: string; notes: Note[]; children?: React.ReactNode }) {
   const video = useRef<HTMLVideoElement>(null);
   const [now, setNow] = useState(0);
   const [playing, setPlaying] = useState<Clip | null>(null); // the clip being played, which stops at its out point
   const [query, setQuery] = useState("");
+  const [draft, setDraft] = useState("");
   const shown = query ? segments.filter((s) => s.text.toLowerCase().includes(query.toLowerCase())) : segments;
 
   function seek(ms: number) {
@@ -122,14 +125,44 @@ export function EpisodePlayer({ src, poster, segments, clips, details, children 
             )}
           </Tabs.Panel>
 
-          <Tabs.Panel id="Discussion" className="min-h-0 flex-1 overflow-y-auto px-4 py-6 text-center">
-            {/* No data model for comments yet: the panel shows what's coming, with the composer disabled. */}
-            <p className="font-serif text-xl text-ink">No discussion yet</p>
-            <p className="mx-auto mt-2 max-w-xs text-sm text-[#6B655B]">Soon you’ll be able to comment at a moment in this message, with your study group or publicly.</p>
-            <div className="mt-5 flex gap-2">
-              <input disabled aria-label={`Comment at ${clock(now)}`} placeholder={`Comment at ${clock(now)}`} className="h-10 min-w-0 flex-1 rounded-sm border border-line px-3 text-sm disabled:bg-cream" />
-              <button type="button" disabled className="h-10 rounded-sm bg-accent px-4 text-[11.5px] font-extrabold uppercase tracking-[.1em] text-white disabled:opacity-50">Post</button>
-            </div>
+          <Tabs.Panel id="Discussion" className="flex min-h-0 flex-1 flex-col px-4 pb-4">
+            <p className="mt-3 mb-1 text-xs text-[#6B655B]">My notes: only you can see them. Each one is pinned to where the video is when you save it.</p>
+            <ul className="min-h-0 flex-1 overflow-y-auto">
+              {notes.length === 0 && <li className="py-6 text-center text-sm text-[#6B655B]">No notes on this message yet.</li>}
+              {notes.map((n) => (
+                <li key={n.id} className="flex gap-3 border-b border-[#F0ECE3] py-3">
+                  <button type="button" onClick={() => seek(n.at_ms)} aria-label={`Play from ${clock(n.at_ms)}`} className="h-6 shrink-0 text-xs font-extrabold tabular-nums text-olive hover:underline">
+                    {clock(n.at_ms)}
+                  </button>
+                  <p className="min-w-0 flex-1 whitespace-pre-wrap text-sm leading-relaxed">{n.body}</p>
+                  <form action={deleteNote}>
+                    <input type="hidden" name="id" value={n.id} />
+                    <button type="submit" className="text-xs text-[#6B655B] hover:text-ink">Delete</button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+            <form
+              action={async (fd) => {
+                await addNote(fd);
+                setDraft("");
+              }}
+              className="mt-3 flex gap-2"
+            >
+              <input type="hidden" name="episode_id" value={episodeId} />
+              <input type="hidden" name="at_ms" value={Math.floor(now)} />
+              <input
+                name="body"
+                required
+                maxLength={2000}
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                aria-label={`Note at ${clock(now)}`}
+                placeholder={`Note at ${clock(now)}`}
+                className="h-10 min-w-0 flex-1 rounded-sm border border-line px-3 text-sm outline-none focus:border-olive"
+              />
+              <button type="submit" className="h-10 rounded-sm bg-accent px-4 text-[11.5px] font-extrabold uppercase tracking-[.1em] text-white">Save</button>
+            </form>
           </Tabs.Panel>
 
           <Tabs.Panel id="Details" className="min-h-0 flex-1 overflow-y-auto px-5 pb-5 text-sm">
