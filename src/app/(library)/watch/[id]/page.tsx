@@ -25,28 +25,9 @@ export default async function WatchPage({ params }: PageProps<"/watch/[id]">) {
 
   const playback = episode.brightcove_reference_id ? await getBrightcovePlayback(episode.brightcove_reference_id) : null;
 
-  return (
-    <div className="mx-auto max-w-[1280px] px-6 py-10 md:px-10">
-      <NextLink href="/series" className="eyebrow">
-        {episode.series?.series_title ?? episode.series?.collection_name}
-      </NextLink>
-      {episode.series && !episode.series.published && (
-        <p className="mt-3 rounded bg-[#FBF0D9] px-3 py-2 text-sm text-[#8A6110]">Preview: this series is hidden. Only admins can see it until it’s published.</p>
-      )}
-      <h1 className="mt-2 mb-1 font-serif text-4xl text-ink">
-        {episode.episode_number ? `${episode.episode_number}. ` : ""}
-        {episode.episode_title}
-      </h1>
-      <p className="mb-6 text-sm text-[#6B655B]">
-        {[episode.speaker, episode.product_code, episode.release_date].filter(Boolean).join(" · ")}
-      </p>
-
-      {playback ? (
-        <EpisodePlayer src={playback.src} poster={playback.poster} segments={episode.transcript_segments ?? []} clips={episode.clips ?? []} />
-      ) : (
-        <p className="rounded border border-line p-6 text-[#6B655B]">This video isn’t available from Brightcove.</p>
-      )}
-
+  // Summary and topics: under the player, above the clips.
+  const details = (
+    <>
       {episode.summary && (
         <section className="mt-8 max-w-3xl">
           <h2 className="mb-2 font-serif text-2xl text-ink">Summary</h2>
@@ -64,6 +45,35 @@ export default async function WatchPage({ params }: PageProps<"/watch/[id]">) {
             ))}
           </ul>
         </section>
+      )}
+    </>
+  );
+
+  return (
+    <div className="mx-auto max-w-[1280px] px-6 py-10 md:px-10">
+      <NextLink href="/series" className="eyebrow">
+        {episode.series?.series_title ?? episode.series?.collection_name}
+      </NextLink>
+      {episode.series && !episode.series.published && (
+        <p className="mt-3 rounded bg-[#FBF0D9] px-3 py-2 text-sm text-[#8A6110]">Preview: this series is hidden. Only admins can see it until it’s published.</p>
+      )}
+      <h1 className="mt-2 mb-1 font-serif text-4xl text-ink">
+        {episode.episode_number ? `${episode.episode_number}. ` : ""}
+        {episode.episode_title}
+      </h1>
+      <p className="mb-6 text-sm text-[#6B655B]">
+        {[episode.speaker, episode.product_code, episode.release_date].filter(Boolean).join(" · ")}
+      </p>
+
+      {playback ? (
+        <EpisodePlayer src={playback.src} poster={playback.poster} segments={episode.transcript_segments ?? []} clips={episode.clips ?? []}>
+          {details}
+        </EpisodePlayer>
+      ) : (
+        <>
+          <p className="rounded border border-line p-6 text-[#6B655B]">This video isn’t available from Brightcove.</p>
+          {details}
+        </>
       )}
     </div>
   );

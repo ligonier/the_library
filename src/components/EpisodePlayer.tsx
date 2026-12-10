@@ -10,7 +10,8 @@ const clock = (ms: number) => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 };
 
-export function EpisodePlayer({ src, poster, segments, clips }: { src: string; poster: string | null; segments: Segment[]; clips: Clip[] }) {
+// children (the summary and topics) sit between the player and the clips, which close the page.
+export function EpisodePlayer({ src, poster, segments, clips, children }: { src: string; poster: string | null; segments: Segment[]; clips: Clip[]; children?: React.ReactNode }) {
   const video = useRef<HTMLVideoElement>(null);
   const [now, setNow] = useState(0);
   const [playing, setPlaying] = useState<Clip | null>(null); // the clip being played, which stops at its out point
@@ -69,6 +70,8 @@ export function EpisodePlayer({ src, poster, segments, clips }: { src: string; p
         </section>
       </div>
     </div>
+
+    {children}
 
     {clips.length > 0 && (
       <section className="mt-12 border-t border-line pt-8">
