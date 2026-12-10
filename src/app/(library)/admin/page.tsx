@@ -4,6 +4,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { AutoRefresh } from "./AutoRefresh";
 import { publishSeries, syncAndPublishSeries, syncSeries, unpublishSeries } from "./actions";
 
+export const instant = false; // live Iconik and Supabase data on every visit
+
 const button = "text-[11px] font-extrabold uppercase tracking-[.1em] text-olive hover:underline";
 
 export default async function AdminPage() {
