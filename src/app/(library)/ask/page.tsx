@@ -1,3 +1,6 @@
+// Signed-in pages read the session (and the URL) on every request; they aren't expected to navigate instantly.
+export const instant = false;
+
 export default async function AskPage({ searchParams }: PageProps<"/ask">) {
   const { q } = await searchParams;
 

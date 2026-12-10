@@ -6,6 +6,9 @@ import { isAdmin } from "@/lib/admin";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
+// Signed-in pages read the session (and the URL) on every request; they aren't expected to navigate instantly.
+export const instant = false;
+
 export default async function WatchPage({ params }: PageProps<"/watch/[id]">) {
   const { id } = await params;
   const supabase = await createClient();

@@ -5,6 +5,9 @@ const ERRORS: Record<string, string> = {
   link: "That sign-in link is invalid or expired. Request a new one.",
 };
 
+// Signed-in pages read the session (and the URL) on every request; they aren't expected to navigate instantly.
+export const instant = false;
+
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const { next, error } = await searchParams;
 

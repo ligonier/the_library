@@ -1,6 +1,9 @@
 import NextLink from "next/link";
 import { createClient } from "@/lib/supabase/server";
 
+// Signed-in pages read the session (and the URL) on every request; they aren't expected to navigate instantly.
+export const instant = false;
+
 export default async function SeriesPage() {
   const supabase = await createClient();
   const { data: series } = await supabase

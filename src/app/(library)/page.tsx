@@ -9,6 +9,9 @@ const PASSAGES = [
   { ref: "Ephesians 2", title: "By grace through faith" },
 ];
 
+// Signed-in pages read the session (and the URL) on every request; they aren't expected to navigate instantly.
+export const instant = false;
+
 export default function DiscoverPage() {
   return (
     <>

@@ -1,6 +1,9 @@
 import NextLink from "next/link";
 import { NEW_TESTAMENT, OLD_TESTAMENT } from "@/lib/catalog";
 
+// Signed-in pages read the session (and the URL) on every request; they aren't expected to navigate instantly.
+export const instant = false;
+
 export default async function ScripturePage({ searchParams }: PageProps<"/scripture">) {
   const { book } = await searchParams;
 
