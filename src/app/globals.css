@@ -1,0 +1,31 @@
+@import "tailwindcss";
+@import "@heroui/styles";
+
+/* Ligonier Library palette, from the prototype design. */
+:root {
+  --accent: #4f645b;
+  --accent-foreground: #ffffff;
+  --radius: 0.25rem;
+  --cream: #faf7f2;
+  --olive: #647a1c;
+  --ink: #100b00;
+  --line: #e9e4da;
+}
+
+@theme inline {
+  --color-cream: var(--cream);
+  --color-olive: var(--olive);
+  --color-ink: var(--ink);
+  --color-line: var(--line);
+  --font-sans: var(--font-nunito);
+  --font-serif: var(--font-newsreader);
+}
+
+body {
+  font-family: var(--font-nunito), sans-serif;
+  color: #333;
+}
+
+.eyebrow {
+  @apply text-[11px] font-extrabold uppercase tracking-[.12em] text-olive;
+}
