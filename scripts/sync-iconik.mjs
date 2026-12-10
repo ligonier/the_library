@@ -50,14 +50,27 @@ export function toSegments(segments, episodeId) {
     }));
 }
 
+// The Iconik app is a "Backend service": trade its client id and secret for a 12-hour access token (OAuth client credentials).
+let accessToken;
+async function getAccessToken() {
+  const res = await fetch(`${ICONIK}/auth/v1/oauth/token/`, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      grant_type: "client_credentials",
+      client_id: process.env.ICONIK_APP_ID,
+      client_secret: process.env.ICONIK_AUTH_TOKEN,
+    }),
+  });
+  if (!res.ok) throw new Error(`Iconik token: ${res.status} ${await res.text()}`);
+  return (await res.json()).access_token;
+}
+
 async function iconik(path, body) {
+  accessToken ??= await getAccessToken(); // shortcut: one token per run, fine while a sync takes well under 12 hours
   const res = await fetch(`${ICONIK}${path}`, {
     method: body ? "POST" : "GET",
-    headers: {
-      "App-ID": process.env.ICONIK_APP_ID,
-      "Auth-Token": process.env.ICONIK_AUTH_TOKEN,
-      "Content-Type": "application/json",
-    },
+    headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
     body: body && JSON.stringify(body),
   });
   if (!res.ok) throw new Error(`Iconik ${path}: ${res.status} ${await res.text()}`);
