@@ -81,7 +81,8 @@ export default async function AdminPage() {
                       {synced && episodes.length > 0 && !row.published && <button formAction={publishSeries} className={primary}>Publish</button>}
                       {row?.published && <button formAction={unpublishSeries} className={secondary}>Unpublish</button>}
                       {row && row.sync_status !== "syncing" && <button formAction={syncSeries} className={secondary}>Re-sync</button>}
-                      {row && <NextLink href={`/admin/${s.id}`} className="ml-auto self-center text-[11px] font-extrabold uppercase tracking-[.1em] text-olive hover:underline">Check readiness →</NextLink>}
+                      <a href={`https://app.iconik.io/collection/${s.id}`} target="_blank" rel="noreferrer" className="ml-auto self-center text-[11px] font-extrabold uppercase tracking-[.1em] text-olive hover:underline">Iconik ↗</a>
+                      {row && <NextLink href={`/admin/${s.id}`} className="self-center text-[11px] font-extrabold uppercase tracking-[.1em] text-olive hover:underline">Check readiness →</NextLink>}
                     </form>
                   </Card>
                 );
