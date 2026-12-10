@@ -28,7 +28,8 @@ async function startSync(formData: FormData, publish: boolean) {
       await syncCollection(db, id, title);
       await db.from("series").update({ sync_status: "ok", ...(publish && { published: true }) }).eq("iconik_collection_id", id);
     } catch (e) {
-      await db.from("series").update({ sync_status: "error", sync_error: e instanceof Error ? e.message : String(e) }).eq("iconik_collection_id", id);
+      // Supabase errors are plain objects with a message, not Error instances.
+      await db.from("series").update({ sync_status: "error", sync_error: (e as { message?: string })?.message ?? String(e) }).eq("iconik_collection_id", id);
     }
   });
   refresh();
